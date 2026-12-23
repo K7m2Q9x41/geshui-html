@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人所得税计算器 · 2026</title>
+<style>
+:root{
+  --bg:#f4f6fa; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+  --primary:#2563eb; --primary-soft:#eff6ff; --danger:#dc2626; --success:#059669;
+  --accent:#7c3aed; --warn:#d97706; --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.6;font-size:14px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1140px;margin:0 auto;padding:28px 20px 60px}
+header h1{font-size:24px;margin:0 0 4px;letter-spacing:.3px}
+header p{margin:0 0 22px;color:var(--muted);font-size:13px}
+.tabs{display:inline-flex;background:#e8ecf3;border-radius:10px;padding:4px;gap:4px;margin-bottom:22px}
+.tabs button{border:0;background:transparent;padding:9px 18px;border-radius:7px;font-size:14px;color:var(--muted);cursor:pointer;font-weight:500;transition:.15s}
+.tabs button.active{background:var(--card);color:var(--primary);box-shadow:0 1px 3px rgba(16,24,40,.1)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px;margin-bottom:18px}
+.card h2{font-size:15px;margin:0 0 16px;display:flex;align-items:center;gap:8px}
+.card h2 .dot{width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.sec-title{font-size:12px;color:var(--muted);margin:18px 0 10px;padding-bottom:6px;border-bottom:1px dashed var(--border)}
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 0}
+.field label{font-size:13px;color:#374151;flex:1}
+.field .hint{display:block;font-size:11px;color:var(--muted);line-height:1.4}
+.inputbox{position:relative;flex:0 0 148px}
+.inputbox input,.inputbox select{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 30px 8px 10px;font-size:14px;background:#fff;color:var(--text);text-align:right;outline:none;transition:.15s;font-family:inherit}
+.inputbox select{text-align:left;padding:8px 10px;text-align-last:left}
+.inputbox input:focus,.inputbox select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.inputbox .unit{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
+.months{display:flex;gap:8px;align-items:center;flex:0 0 148px}
+.months select{flex:1;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px 6px;font-size:13px;background:#fff;color:var(--text);outline:none;font-family:inherit}
+.months select:focus{border-color:var(--primary)}
+.check{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:12px;color:#374151;cursor:pointer}
+.check input{margin-top:3px;accent-color:var(--primary)}
+.check small{display:block;color:var(--muted);font-size:11px;line-height:1.45}
+.wage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px}
+.wage-head span{font-size:12px;color:var(--muted)}
+.quick{display:flex;gap:6px;align-items:center}
+.quick input{width:96px;border:1px solid var(--border);border-radius:7px;padding:6px 8px;font-size:12px;text-align:right;outline:none;font-family:inherit}
+.quick input:focus{border-color:var(--primary)}
+.wage-list{display:flex;flex-direction:column;gap:6px}
+.wrow{display:flex;align-items:center;gap:10px;background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:6px 10px}
+.wrow .m{font-size:12px;color:var(--muted);width:46px;flex:none}
+.wrow .bar{height:6px;border-radius:3px;background:var(--primary);opacity:.65;min-width:2px;transition:.2s}
+.wrow input{flex:1;min-width:0;border:1px solid var(--border);border-radius:6px;padding:6px 26px 6px 8px;font-size:13px;text-align:right;background:#fff;outline:none;font-family:inherit}
+.wrow input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.wrow .u{font-size:11px;color:var(--muted);width:12px}
+.row-actions{display:flex;gap:8px;margin-top:14px}
+.btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 14px;font-size:12px;color:var(--muted);cursor:pointer;transition:.15s;font-family:inherit}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.io{border-color:#bfdbfe;color:var(--primary);background:var(--primary-soft)}
+.btn.io:hover{background:#dbeafe;border-color:var(--primary)}
+.note{font-size:11px;color:var(--muted);background:#f9fafb;border-left:3px solid var(--border);padding:8px 10px;border-radius:0 6px 6px 0;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(12px);background:#1f2937;color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--danger)}
+
+/* result */
+.result{position:sticky;top:20px}
+.hero{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;border-radius:14px;padding:22px 24px;box-shadow:var(--shadow)}
+.hero .label{font-size:12px;opacity:.85}
+.hero .big{font-size:38px;font-weight:700;line-height:1.2;margin:4px 0 2px;letter-spacing:.5px}
+.hero .big small{font-size:16px;font-weight:500;opacity:.9}
+.hero .sub{display:flex;gap:24px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.22)}
+.hero .sub div{font-size:13px}
+.hero .sub b{display:block;font-size:18px;font-weight:600;margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:11px;padding:12px 14px}
+.kpi .t{font-size:11px;color:var(--muted)}
+.kpi .v{font-size:19px;font-weight:600;margin-top:3px}
+.kpi.red .v{color:var(--danger)} .kpi.green .v{color:var(--success)} .kpi.purple .v{color:var(--accent)}
+.breakdown{margin-top:4px}
+.bline{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f2f4;font-size:13px;gap:10px}
+.bline:last-child{border-bottom:0}
+.bline .neg{color:var(--danger)}
+.bline .pos{color:var(--success)}
+.bline.total{font-weight:600;border-top:1px solid var(--border);margin-top:4px;padding-top:10px}
+.refund{border-radius:11px;padding:14px 16px;margin-top:4px;border:1px solid var(--border)}
+.refund.back{background:#f0fdf6;border-color:#a7f3d0}
+.refund.pay{background:#fef2f2;border-color:#fecaca}
+.refund .t{font-size:12px;color:var(--muted)}
+.refund .v{font-size:24px;font-weight:600;margin:2px 0}
+.refund.back .v{color:var(--success)} .refund.pay .v{color:var(--danger)}
+.refund .d{font-size:11px;color:var(--muted);line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+th,td{padding:7px 6px;text-align:right;border-bottom:1px solid #f1f2f4;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:11px}
+th:first-child,td:first-child{text-align:left}
+tr.active td{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.scroll{overflow-x:auto}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.cbox{border:1px solid var(--border);border-radius:10px;padding:12px 14px;position:relative}
+.cbox.best{border-color:var(--success);background:#f0fdf6}
+.cbox .t{font-size:12px;color:var(--muted)}
+.cbox .v{font-size:20px;font-weight:600;margin:4px 0;color:var(--danger)}
+.cbox .tag{position:absolute;top:-9px;right:10px;font-size:10px;background:var(--success);color:#fff;padding:2px 8px;border-radius:20px}
+.reco{font-size:12px;color:var(--success);background:#f0fdf6;border-radius:8px;padding:9px 12px;margin-top:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;line-height:1.8}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.result{position:static}.hero .big{font-size:32px}}
+@media print{body{background:#fff}.card,.hero{box-shadow:none}.tabs,.row-actions,.btn,.quick{display:none}.grid{display:block}.result{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>个人所得税计算器</h1>
+  <p>支持年中入职 / 离职、各月工资不同 · 累计预扣 + 年度汇算退税预估 · 2026 年现行政策 · 本地计算不上传</p>
+</header>
+
+<div class="tabs">
+  <button id="tabM" class="active" onclick="setMode('month')">在职期间（逐月预扣）</button>
+  <button id="tabY" onclick="setMode('year')">年度汇算（含退税预估）</button>
+</div>
+
+<div class="grid">
+  <!-- ============ 输入区 ============ -->
+  <div>
+    <div class="card">
+      <h2><span class="dot"></span>任职期间与逐月工资</h2>
+      <div class="field"><label>入职 ~ 离职月份<span class="hint">含首尾月份，只统计实际在职的月份</span></label>
+        <div class="months">
+          <select id="joinMonth"></select><span style="color:var(--muted)">至</span><select id="leaveMonth"></select>
+        </div></div>
+      <label class="check"><input id="firstJob" type="checkbox">
+        <span>这是本年度第一份工作（此前未取得工资薪金）<small>勾选后预扣阶段可按 5000 × 当年截至本月月份数扣减，年中首次入职可少预扣</small></span></label>
+      <div class="wage-head">
+        <span id="wageCount">各月税前工资（可每月不同）</span>
+        <div class="quick"><input id="quickWage" type="number" min="0" placeholder="统一金额" inputmode="decimal"><button class="btn" onclick="applyQuick()">一键填入</button></div>
+      </div>
+      <div class="wage-list" id="wageList"></div>
+      <div class="sec-title">专项扣除 & 其他</div>
+      <div class="field"><label>五险一金（个人缴纳·每月）<span class="hint">按实际在职月份数计</span></label>
+        <div class="inputbox"><input id="social" type="number" min="0" value="2500" inputmode="decimal"><span class="unit">元</span></div></div>
+      <div id="yearExtra" style="display:none">
+        <div class="field"><label>专项附加扣除享受月数<span class="hint">默认跟随在职月数；若全年符合条件可选 12 个月</span></label>
+          <div class="inputbox"><select id="addMonths"></select></div></div>
+        <div class="field"><label>劳务报酬（全年）<span class="hint">按收入的 80% 计入</span></label><div class="inputbox"><input id="laborY" type="number" min="0" value="0" inputmode="decimal"><span class="unit">元</span></div></div>
+        <div class="field"><label>稿酬所得（全年）<span class="hint">按收入的 80%×70% 计入</span></label><div class="inputbox"><input id="authorY" type="number" min="0" value="0" inputmode="decimal"><span class="unit">元</span></div></div>
+        <div class="field"><label>特许权使用费（全年）<span class="hint">按收入的 80% 计入</span></label><div class="inputbox"><input id="royaltyY" type="number" min="0" value="0" inputmode="decimal"><span class="unit">元</span></div></div>
+        <div class="field"><label>个人养老金（全年）<span class="hint">限额 12000 元/年</span></label><div class="inputbox"><input id="pension" type="number" min="0" max="12000" value="0" inputmode="decimal"><span class="unit">元</span></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:var(--accent)"></span>专项附加扣除（七项）</h2>
+      <div class="sec-title">子女相关</div>
+      <div class="field"><label>3 岁以下婴幼儿<span class="hint">每孩 2000 元/月</span></label>
+        <div class="inputbox" style="flex:0 0 148px;display:flex;gap:6px">
+          <input id="infantN" type="number" min="0" value="0" style="flex:1;text-align:right" inputmode="numeric">
+          <select id="infantShare" style="flex:0 0 74px"><option value="1">全扣</option><option value="0.5">各半</option><option value="0">不扣</option></select>
+        </div></div>
+      <div class="field"><label>子女教育<span class="hint">每孩 2000 元/月</span></label>
+        <div class="inputbox" style="flex:0 0 148px;display:flex;gap:6px">
+          <input id="eduN" type="number" min="0" value="0" style="flex:1;text-align:right" inputmode="numeric">
+          <select id="eduShare" style="flex:0 0 74px"><option value="1">全扣</option><option value="0.5">各半</option><option value="0">不扣</option></select>
+        </div></div>
+      <div class="field"><label>学历继续教育<span class="hint">400 元/月</span></label>
+        <div class="inputbox"><select id="degree"><option value="0">无</option><option value="400">在读</option></select></div></div>
+      <div class="field"><label>职业资格继续教育<span class="hint">取证当年扣 3600 元/年（汇算时扣）</span></label>
+        <div class="inputbox"><select id="cert"><option value="0">无</option><option value="3600">当年取证</option></select></div></div>
+
+      <div class="sec-title">住房（房贷 / 租金二选一）</div>
+      <div class="field"><label>住房支出类型<span class="hint">房贷与租金不可同时享受</span></label>
+        <div class="inputbox"><select id="housing">
+          <option value="0">无</option>
+          <option value="1000">房贷利息 1000/月</option>
+          <option value="1500">租金（直辖市等）1500/月</option>
+          <option value="1100">租金（市辖区）1100/月</option>
+          <option value="800">租金（其他城市）800/月</option>
+        </select></div></div>
+
+      <div class="sec-title">赡养 & 医疗</div>
+      <div class="field"><label>赡养老人<span class="hint">满 60 周岁；独生 3000/月</span></label>
+        <div class="inputbox"><select id="elderly">
+          <option value="0">无</option>
+          <option value="3000">独生子女 3000/月</option>
+          <option value="-1">非独生子女（分摊）</option>
+        </select></div></div>
+      <div class="field" id="elderlySharedRow" style="display:none"><label>本人分摊额度<span class="hint">非独生每人每月不超 1500</span></label>
+        <div class="inputbox"><input id="elderlyAmt" type="number" min="0" max="1500" value="1500" inputmode="decimal"><span class="unit">元</span></div></div>
+      <div class="field"><label>大病医疗自付金额（全年）<span class="hint">超 1.5 万部分据实扣，上限 8 万（汇算时扣）</span></label>
+        <div class="inputbox"><input id="medical" type="number" min="0" value="0" inputmode="decimal"><span class="unit">元</span></div></div>
+
+      <div class="row-actions"><button class="btn" onclick="fillExample()">填入示例</button><button class="btn" onclick="resetAll()">清空重置</button><button class="btn io" id="exportBtn">导出 JSON</button><button class="btn io" id="importBtn">导入 JSON</button></div>
+      <input id="importFile" type="file" accept=".json,application/json" style="display:none">
+      <div class="note">附加扣除月标准：<b id="addMonthSum">0</b> 元/月　·　可导出 JSON 备份，或在其他设备导入还原</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:var(--warn)"></span>全年一次性奖金（年终奖）</h2>
+      <div class="field"><label>年终奖金额<span class="hint">2027 年底前可选择单独计税</span></label>
+        <div class="inputbox"><input id="bonus" type="number" min="0" value="0" inputmode="decimal"><span class="unit">元</span></div></div>
+      <div class="note">年终奖可"单独计税"或"并入综合所得"，结果区自动对比推荐更省方式。注意 36000、144000、300000 等临界点附近的"税跳增"盲区。</div>
+    </div>
+  </div>
+
+  <!-- ============ 结果区 ============ -->
+  <div class="result">
+    <div class="hero">
+      <div class="label" id="heroLabel">在职期间预计预扣个税</div>
+      <div class="big"><small>¥</small><span id="heroTax">0</span></div>
+      <div class="sub">
+        <div id="heroSub1">在职收入<b id="heroIncome">¥0</b></div>
+        <div id="heroSub2">税后到手<b id="heroNet">¥0</b></div>
+        <div>实际税负率<b id="heroRate">0%</b></div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi purple"><div class="t" id="kTaxableLabel">累计应纳税所得额</div><div class="v" id="kTaxable">¥0</div></div>
+      <div class="kpi"><div class="t">适用税率</div><div class="v" id="kRate">0%</div></div>
+      <div class="kpi"><div class="t">速算扣除数</div><div class="v" id="kQuick">¥0</div></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>计算明细</h2>
+      <div class="breakdown" id="breakdown"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:var(--success)"></span>年度汇算退税 / 补税预估</h2>
+      <div class="refund" id="refundBox">
+        <div class="t" id="refundTitle">预计可退税</div>
+        <div class="v" id="refundVal">¥0</div>
+        <div class="d" id="refundDesc"></div>
+      </div>
+    </div>
+
+    <div class="card" id="bonusCard">
+      <h2><span class="dot" style="background:var(--warn)"></span>年终奖计税对比</h2>
+      <div class="compare">
+        <div class="cbox" id="boxSep"><div class="t">单独计税</div><div class="v" id="taxSep">¥0</div><div class="t">税额</div></div>
+        <div class="cbox" id="boxMerge"><div class="t">并入综合所得</div><div class="v" id="taxMerge">¥0</div><div class="t">增加税额</div></div>
+      </div>
+      <div class="reco" id="bonusReco">输入年终奖后自动对比</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:var(--success)"></span>逐月明细（累计预扣法）</h2>
+      <div class="scroll"><table id="monthTable">
+        <thead><tr><th>月份</th><th>当月工资</th><th>累计减除</th><th>当月税额</th><th>当月到手</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="note" id="tableNote">按累计预扣预缴法逐月测算；累计税额不足抵扣已预扣税额时当月税额为 0，暂不退税。</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:var(--accent)"></span>综合所得年度税率表</h2>
+      <div class="scroll"><table id="rateTable">
+        <thead><tr><th>级数</th><th>全年应纳税所得额</th><th>税率</th><th>速算扣除数</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  计算结果为估算值，仅供个人参考，实际以税务机关及"个人所得税"APP 为准。<br>
+  政策依据：个税法及实施条例 · 国家税务总局公告 2018 年第 61 号 / 2020 年第 13 号 · 国发〔2023〕13 号 · 财政部 税务总局公告 2023 年第 30 号
+</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ANNUAL = [
+  {max:36000,rate:.03,quick:0,range:'不超过 36,000 元'},
+  {max:144000,rate:.10,quick:2520,range:'36,000 ~ 144,000 元'},
+  {max:300000,rate:.20,quick:16920,range:'144,000 ~ 300,000 元'},
+  {max:420000,rate:.25,quick:31920,range:'300,000 ~ 420,000 元'},
+  {max:660000,rate:.30,quick:52920,range:'420,000 ~ 660,000 元'},
+  {max:960000,rate:.35,quick:85920,range:'660,000 ~ 960,000 元'},
+  {max:Infinity,rate:.45,quick:181920,range:'超过 960,000 元'}
+];
+const MONTHLY = [
+  {max:3000,rate:.03,quick:0},{max:12000,rate:.10,quick:210},
+  {max:25000,rate:.20,quick:1410},{max:35000,rate:.25,quick:2660},
+  {max:55000,rate:.30,quick:4410},{max:80000,rate:.35,quick:7160},
+  {max:Infinity,rate:.45,quick:15160}
+];
+const $ = id => document.getElementById(id);
+const num = id => Math.max(0, parseFloat($(id).value) || 0);
+const wage = m => { const e = $('w'+m); return e ? Math.max(0, parseFloat(e.value) || 0) : 0; };
+const round2 = n => Math.round(((Number(n) || 0) + Number.EPSILON) * 100) / 100;
+const fmt = n => '¥' + round2(n).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const nfmt = n => round2(n).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+let mode = 'month';
+
+function bracket(x, table){
+  let i = table.findIndex(b => x <= b.max);
+  if(i < 0) i = table.length - 1;
+  return {i, ...table[i], tax: round2(Math.max(0, x * table[i].rate - table[i].quick))};
+}
+function workMonths(){
+  const a = parseInt($('joinMonth').value), b = parseInt($('leaveMonth').value);
+  const lo = Math.min(a,b), hi = Math.max(a,b), r = [];
+  for(let m=lo;m<=hi;m++) r.push(m);
+  return r;
+}
+function addMonthly(){
+  const infant = num('infantN') * 2000 * parseFloat($('infantShare').value);
+  const edu = num('eduN') * 2000 * parseFloat($('eduShare').value);
+  const degree = parseFloat($('degree').value);
+  const housing = parseFloat($('housing').value);
+  const el = $('elderly').value;
+  const elderly = el === '3000' ? 3000 : el === '-1' ? Math.min(1500, num('elderlyAmt')) : 0;
+  return infant + edu + degree + housing + elderly;
+}
+function addAnnual(){
+  const cert = parseFloat($('cert').value);
+  const med = Math.min(80000, Math.max(0, num('medical') - 15000));
+  const months = parseInt($('addMonths').value);
+  return addMonthly() * months + cert + med;
+}
+
+function buildWageRows(){
+  const ms = workMonths();
+  let html = '';
+  ms.forEach(m=>{
+    html += `<div class="wrow"><span class="m">${m} 月</span><span class="bar" id="bar${m}"></span><input id="w${m}" type="number" min="0" value="${wage(m)||''}" placeholder="0" inputmode="decimal"><span class="u">元</span></div>`;
+  });
+  $('wageList').innerHTML = html;
+  $('wageCount').textContent = `各月税前工资（在职 ${ms.length} 个月，可每月不同）`;
+  $('wageList').querySelectorAll('input').forEach(el=>{
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+  updateWageBars();
+}
+function updateWageBars(){
+  const ms = workMonths();
+  const max = Math.max(20000, ...ms.map(wage));
+  ms.forEach(m=>{
+    const bar = $('bar'+m);
+    if(bar) bar.style.width = Math.min(100, Math.round(wage(m)/max*100)) + '%';
+  });
+}
+function applyQuick(){
+  const v = Math.max(0, parseFloat($('quickWage').value) || 0);
+  workMonths().forEach(m=>{ $('w'+m).value = v; });
+  render();
+}
+
+function calcWithholding(){
+  const ms = workMonths(), social = num('social'), am = addMonthly(), first = $('firstJob').checked;
+  let paid = 0, rows = [], totalIncome = 0, totalTax = 0, cumTaxable = 0, b = ANNUAL[0];
+  ms.forEach((m,idx)=>{
+    const w = wage(m);
+    totalIncome += w;
+    const basic = first ? 5000 * m : 5000 * (idx+1);
+    const sp = social * (idx+1);
+    const ad = am * (idx+1);
+    cumTaxable = Math.max(0, totalIncome - basic - sp - ad);
+    b = bracket(cumTaxable, ANNUAL);
+    const thisTax = Math.max(0, b.tax - paid);
+    paid += thisTax;
+    totalTax += thisTax;
+    rows.push({m, w, basic, thisTax, net: w - social - thisTax, cumTaxable, rate:b.rate});
+  });
+  return {rows, totalIncome, totalTax, cumTaxable, b, social, am};
+}
+function calcSettlement(){
+  const ms = workMonths(), social = num('social');
+  const wages = ms.reduce((s,m)=>s+wage(m),0);
+  const laborInc = num('laborY')*.8, authorInc = num('authorY')*.8*.7, royaltyInc = num('royaltyY')*.8;
+  const income = wages + laborInc + authorInc + royaltyInc;
+  const basic = 60000;
+  const special = social * ms.length;
+  const add = addAnnual();
+  const other = Math.min(12000, num('pension'));
+  const taxable = Math.max(0, income - basic - special - add - other);
+  const b = bracket(taxable, ANNUAL);
+  return {wages, laborInc, authorInc, royaltyInc, income, basic, special, add, other, taxable, b, tax:b.tax, social};
+}
+
+function setMode(m){
+  mode = m;
+  $('tabM').classList.toggle('active', m === 'month');
+  $('tabY').classList.toggle('active', m === 'year');
+  $('yearExtra').style.display = m === 'year' ? '' : 'none';
+  render();
+}
+
+function render(){
+  $('elderlySharedRow').style.display = $('elderly').value === '-1' ? '' : 'none';
+  const ms = workMonths(), am = addMonthly();
+  $('addMonthSum').textContent = nfmt(am);
+
+  const W = calcWithholding();
+  const Y = calcSettlement();
+  const bonus = num('bonus');
+  const show = mode === 'month' ? W : Y;
+
+  // hero
+  $('heroLabel').textContent = mode === 'month'
+    ? `在职 ${ms.length} 个月预计预扣个税`
+    : `全年综合所得应缴个税（含 ${ms.length} 个月在职工资）`;
+  const mainTax = mode === 'month' ? W.totalTax : Y.tax;
+  const mainIncome = mode === 'month' ? W.totalIncome : Y.income;
+  const totalSocial = Y.social * ms.length;
+  $('heroTax').textContent = nfmt(mainTax);
+  $('heroIncome').textContent = fmt(mainIncome);
+  $('heroNet').textContent = fmt(mainIncome - totalSocial - mainTax);
+  $('heroRate').textContent = (mainIncome > 0 ? (mainTax / mainIncome * 100) : 0).toFixed(1) + '%';
+  $('kTaxableLabel').textContent = mode === 'month' ? '末月累计应纳税所得额' : '年度应纳税所得额';
+  $('kTaxable').textContent = fmt(show.taxable);
+  $('kRate').textContent = (show.b.rate*100) + '%';
+  $('kQuick').textContent = fmt(show.b.quick);
+
+  // breakdown
+  let html = '';
+  if(mode === 'month'){
+    html += `<div class="bline"><span>在职 ${ms.length} 个月工资合计</span><span class="pos">${fmt(W.totalIncome)}</span></div>`;
+    html += `<div class="bline"><span>－ 累计基本减除费用（${$('firstJob').checked?'首次入职，按截至本月月份数':'5000×在职月数'}）</span><span class="neg">−${fmt(W.rows.length?W.rows[W.rows.length-1].basic:0)}</span></div>`;
+    html += `<div class="bline"><span>－ 累计专项扣除（五险一金）</span><span class="neg">−${fmt(totalSocial)}</span></div>`;
+    html += `<div class="bline"><span>－ 累计专项附加扣除</span><span class="neg">−${fmt(am*ms.length)}</span></div>`;
+    html += `<div class="bline total"><span>末月累计应纳税所得额</span><span>${fmt(W.cumTaxable)}</span></div>`;
+    html += `<div class="bline"><span>逐月预扣合计（末月适用 ${W.b.rate*100}% 税率）</span><span class="neg">${fmt(W.totalTax)}</span></div>`;
+  } else {
+    html += `<div class="bline"><span>在职工资合计（${ms.length} 个月）</span><span class="pos">${fmt(Y.wages)}</span></div>`;
+    if(Y.laborInc) html += `<div class="bline"><span>劳务报酬收入额（×80%）</span><span class="pos">${fmt(Y.laborInc)}</span></div>`;
+    if(Y.authorInc) html += `<div class="bline"><span>稿酬收入额（×80%×70%）</span><span class="pos">${fmt(Y.authorInc)}</span></div>`;
+    if(Y.royaltyInc) html += `<div class="bline"><span>特许权收入额（×80%）</span><span class="pos">${fmt(Y.royaltyInc)}</span></div>`;
+    html += `<div class="bline"><span>收入额合计</span><span>${fmt(Y.income)}</span></div>`;
+    html += `<div class="bline"><span>－ 基本减除费用（60000/年，全年统一）</span><span class="neg">−${fmt(Y.basic)}</span></div>`;
+    html += `<div class="bline"><span>－ 专项扣除（五险一金 × ${ms.length} 月）</span><span class="neg">−${fmt(Y.special)}</span></div>`;
+    html += `<div class="bline"><span>－ 专项附加扣除（${$('addMonths').value} 个月 + 年度项）</span><span class="neg">−${fmt(Y.add)}</span></div>`;
+    if(Y.other) html += `<div class="bline"><span>－ 个人养老金等其他扣除</span><span class="neg">−${fmt(Y.other)}</span></div>`;
+    html += `<div class="bline total"><span>年度应纳税所得额</span><span>${fmt(Y.taxable)}</span></div>`;
+    html += `<div class="bline"><span>适用 ${Y.b.rate*100}% 税率 − 速算扣除数 ${nfmt(Y.b.quick)}</span><span class="neg">${fmt(Y.tax)}</span></div>`;
+  }
+  $('breakdown').innerHTML = html;
+
+  // refund estimate: withholding vs annual (excluding bonus)
+  const diff = round2(W.totalTax - Y.tax);
+  const box = $('refundBox');
+  if(diff > 0){
+    box.className = 'refund back';
+    $('refundTitle').textContent = '预计次年汇算可退税（不含年终奖）';
+    $('refundVal').textContent = fmt(diff);
+    $('refundDesc').textContent = `预扣合计 ${fmt(W.totalTax)}，按全年 6 万元基本减除费用重算应纳 ${fmt(Y.tax)}，多缴部分可在次年 3–6 月通过"个人所得税"APP 申请退税。`;
+  } else if(diff < 0){
+    box.className = 'refund pay';
+    $('refundTitle').textContent = '预计次年汇算需补税（不含年终奖）';
+    $('refundVal').textContent = fmt(-diff);
+    $('refundDesc').textContent = `预扣合计 ${fmt(W.totalTax)}，年度汇算应纳 ${fmt(Y.tax)}，差额需补缴。若全年综合所得不超 12 万元或补税不超 400 元，可免于办理汇算。`;
+  } else {
+    box.className = 'refund';
+    $('refundTitle').textContent = '预扣与汇算基本一致';
+    $('refundVal').textContent = '¥0';
+    $('refundDesc').textContent = '各月预扣合计与年度汇算应纳税额相同，无需退税或补税。';
+  }
+
+  // bonus compare (based on annual settlement)
+  if(bonus > 0){
+    const mb = bracket(bonus / 12, MONTHLY);
+    const sep = Math.max(0, bonus * mb.rate - mb.quick);
+    const taxMerge = bracket(Math.max(0, Y.income + bonus - Y.basic - Y.special - Y.add - Y.other), ANNUAL).tax;
+    const mergedExtra = taxMerge - Y.tax;
+    $('taxSep').textContent = fmt(sep);
+    $('taxMerge').textContent = fmt(mergedExtra);
+    const bestSep = sep <= mergedExtra;
+    $('boxSep').classList.toggle('best', bestSep);
+    $('boxMerge').classList.toggle('best', !bestSep);
+    ['boxSep','boxMerge'].forEach(id=>$(id).querySelector('.tag')?.remove());
+    $(bestSep?'boxSep':'boxMerge').insertAdjacentHTML('beforeend','<span class="tag">更省</span>');
+    $('bonusReco').textContent = `建议选择「${bestSep?'单独计税':'并入综合所得'}」，两种方式相差约 ${fmt(Math.abs(sep-mergedExtra))}。`;
+  } else {
+    $('taxSep').textContent = '¥0'; $('taxMerge').textContent = '¥0';
+    $('boxSep').classList.remove('best'); $('boxMerge').classList.remove('best');
+    ['boxSep','boxMerge'].forEach(id=>$(id).querySelector('.tag')?.remove());
+    $('bonusReco').textContent = '输入年终奖后自动对比两种计税方式。';
+  }
+
+  // month table
+  let rows = '';
+  W.rows.forEach(r=>{
+    rows += `<tr><td>${r.m} 月</td><td>${fmt(r.w)}</td><td>${fmt(r.basic)}</td><td>${fmt(r.thisTax)}</td><td>${fmt(r.net)}</td></tr>`;
+  });
+  $('monthTable').querySelector('tbody').innerHTML = rows;
+  $('tableNote').textContent = $('firstJob').checked
+    ? '已按「本年度首次入职」计算：累计减除费用 = 5000 × 当年截至本月月份数（国家税务总局公告 2020 年第 13 号）。'
+    : '按累计预扣法：累计减除费用 = 5000 × 在本单位任职受雇月份数；工资波动致累计税额下降时，当月税额为 0，暂不退税。';
+
+  // rate table highlight
+  let rt = '';
+  const b = show.b;
+  ANNUAL.forEach((x,i)=>{ rt += `<tr class="${i===b.i?'active':''}"><td>${i+1}</td><td>${x.range}</td><td>${x.rate*100}%</td><td>${nfmt(x.quick)}</td></tr>`; });
+  $('rateTable').querySelector('tbody').innerHTML = rt;
+
+  updateWageBars();
+  saveState();
+}
+
+const IDS = ['social','pension','laborY','authorY','royaltyY','infantN','eduN','elderlyAmt','medical','bonus'];
+const SIDS = ['infantShare','eduShare','degree','cert','housing','elderly'];
+
+function collectData(){
+  const d = {
+    mode, joinMonth:$('joinMonth').value, leaveMonth:$('leaveMonth').value,
+    firstJob:$('firstJob').checked, addMonths:$('addMonths').value,
+    wages:{}
+  };
+  IDS.forEach(id=>d[id]=$(id).value);
+  SIDS.forEach(id=>d[id]=$(id).value);
+  for(let m=1;m<=12;m++) d.wages[m]=$('w'+m) ? $('w'+m).value : '';
+  return d;
+}
+function cleanNum(v){
+  if(v===undefined||v===null||v==='') return '';
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n >= 0 ? String(n) : '';
+}
+function cleanMonth(v, def){
+  const n = parseInt(v, 10);
+  return n >= 1 && n <= 12 ? String(n) : def;
+}
+function applyData(d){
+  if(!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('invalid');
+  $('joinMonth').value = '1'; $('leaveMonth').value = '12';
+  buildWageRows();
+  const jm = cleanMonth(d.joinMonth, '1'), lm = cleanMonth(d.leaveMonth, '12');
+  $('joinMonth').value = jm; $('leaveMonth').value = lm;
+  $('firstJob').checked = !!d.firstJob;
+  const span = Math.abs(parseInt(lm,10) - parseInt(jm,10)) + 1;
+  const am = parseInt(d.addMonths, 10);
+  $('addMonths').value = (am >= 1 && am <= 12) ? String(am) : String(span);
+  IDS.forEach(id=>{ if(d[id]!==undefined) $(id).value = cleanNum(d[id]); });
+  SIDS.forEach(id=>{
+    const opts = $(id).options ? [...$(id).options].map(o=>o.value) : [];
+    if(d[id]!==undefined && opts.includes(String(d[id]))) $(id).value = String(d[id]);
+    else if(opts.length) $(id).value = opts[0];
+  });
+  const wages = d.wages || d;
+  for(let m=1;m<=12;m++){
+    let v = wages[m];
+    if(v === undefined) v = Array.isArray(wages) ? wages[m-1] : d['w'+m];
+    $('w'+m).value = cleanNum(v);
+  }
+  buildWageRows();
+  setMode(d.mode === 'year' ? 'year' : 'month');
+}
+function saveState(){
+  try{ localStorage.setItem('taxCalc2026v2', JSON.stringify(collectData())); }catch(e){}
+}
+function loadState(){
+  let d = null;
+  try{ d = JSON.parse(localStorage.getItem('taxCalc2026v2')); }catch(e){}
+  try{ applyData(d || {}); }catch(e){ setMode('month'); }
+}
+function toast(msg, err){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(()=>{ t.className = 'toast'; }, 3200);
+}
+function exportJSON(){
+  const payload = {
+    app: '个人所得税计算器',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    data: collectData()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '个税计算数据_' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast('已导出 JSON 备份文件');
+}
+function importJSON(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const parsed = JSON.parse(reader.result);
+      const d = parsed && parsed.data ? parsed.data : parsed;
+      applyData(d);
+      toast('导入成功，已按文件数据重新计算');
+    }catch(e){
+      toast('导入失败：JSON 内容无效或格式不符', true);
+    }
+  };
+  reader.onerror = () => toast('导入失败：无法读取文件', true);
+  reader.readAsText(file, 'utf-8');
+}
+function fillExample(){
+  $('joinMonth').value='7'; $('leaveMonth').value='12'; $('firstJob').checked=false;
+  buildWageRows();
+  const vals=[13000,15000,15000,18000,16000,14000];
+  workMonths().forEach((m,i)=>{ $('w'+m).value=vals[i]||0; });
+  $('addMonths').value='6';
+  $('social').value=2500; $('pension').value=0; $('laborY').value=0; $('authorY').value=0; $('royaltyY').value=0;
+  $('infantN').value=0; $('eduN').value=0; $('degree').value='0'; $('cert').value='0'; $('housing').value='1000';
+  $('elderly').value='0'; $('elderlyAmt').value=1500; $('medical').value=0; $('bonus').value=0;
+  render();
+}
+function resetAll(){
+  $('joinMonth').value='1'; $('leaveMonth').value='12'; $('firstJob').checked=false;
+  buildWageRows();
+  for(let m=1;m<=12;m++){ $('w'+m).value=''; }
+  $('addMonths').value='12';
+  IDS.forEach(id=>$(id).value=0);
+  SIDS.forEach(id=>$(id).value = (id==='infantShare'||id==='eduShare') ? '1' : '0');
+  $('elderlyAmt').value=1500;
+  render();
+}
+function syncMonths(changed){
+  const a = parseInt($('joinMonth').value), b = parseInt($('leaveMonth').value);
+  if(a > b){ if(changed==='join') $('leaveMonth').value = a; else $('joinMonth').value = b; }
+  $('addMonths').value = String(Math.abs(parseInt($('leaveMonth').value)-parseInt($('joinMonth').value))+1);
+  buildWageRows();
+  render();
+}
+
+for(let m=1;m<=12;m++){
+  $('joinMonth').insertAdjacentHTML('beforeend',`<option value="${m}">${m} 月入职</option>`);
+  $('leaveMonth').insertAdjacentHTML('beforeend',`<option value="${m}">${m} 月离职</option>`);
+  $('addMonths').insertAdjacentHTML('beforeend',`<option value="${m}">${m} 个月</option>`);
+}
+$('joinMonth').addEventListener('change',()=>syncMonths('join'));
+$('leaveMonth').addEventListener('change',()=>syncMonths('leave'));
+$('exportBtn').addEventListener('click', exportJSON);
+$('importBtn').addEventListener('click', ()=>$('importFile').click());
+$('importFile').addEventListener('change', e=>{ importJSON(e.target.files[0]); e.target.value=''; });
+document.querySelectorAll('input,select').forEach(el=>{
+  if(el.id === 'importFile') return;
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+loadState();
+</script>
+</body>
+</html>
